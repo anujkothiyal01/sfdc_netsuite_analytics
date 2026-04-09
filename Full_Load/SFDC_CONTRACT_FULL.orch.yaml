@@ -1,0 +1,122 @@
+type: "orchestration"
+version: "1.0"
+pipeline:
+  components:
+    Start:
+      type: "start"
+      transitions:
+        unconditional:
+        - "SQL Script (Clone)"
+      parameters:
+        componentName: "Start"
+    SQL Script (Clone):
+      type: "sql-executor"
+      transitions:
+        success:
+        - "Query Result To Scalar (Count_Rows)"
+      parameters:
+        componentName: "SQL Script (Clone)"
+        scriptLocation: "Component"
+        declareSqlVariables: "Include selected"
+        variablesToInclude:
+        enableVariableResolution: "No"
+        sqlScript: "CREATE OR REPLACE TABLE ANUJ_TRAINING.STAGING.SFDC_CONTRACT CLONE\
+          \ ODS.ODS_SFDC.CONTRACT"
+      postProcessing:
+        updateOutputMessage:
+        updateScalarVariables:
+    End Success:
+      type: "end-success"
+      parameters:
+        componentName: "End Success"
+      postProcessing:
+        updateOutputMessage:
+        updateScalarVariables:
+    End Failure:
+      type: "end-failure"
+      parameters:
+        componentName: "End Failure"
+      postProcessing:
+        updateOutputMessage:
+        updateScalarVariables:
+    Assert Scalar Variables (Validate):
+      type: "assert-scalar-variables"
+      transitions:
+        success:
+        - "End Success"
+        failure:
+        - "End Failure"
+      parameters:
+        componentName: "Assert Scalar Variables (Validate)"
+        assertions:
+        - - "v_src_cnt"
+          - "${v_tgt_cnt}"
+      postProcessing:
+        updateOutputMessage:
+        updateScalarVariables:
+        updateGridVariables:
+    Query Result To Scalar (Count_Rows):
+      type: "query-to-scalar"
+      transitions:
+        success:
+        - "Assert Scalar Variables (Validate)"
+      parameters:
+        componentName: "Query Result To Scalar (Count_Rows)"
+        mode: "Advanced"
+        query: "SELECT\r\n    (SELECT COUNT(*) FROM ODS.ODS_SFDC.CONTRACT) SRC_COUNT,\r\
+          \n    (SELECT COUNT(*) FROM ANUJ_TRAINING.STAGING.SFDC_CONTRACT) AS TGT_COUNT"
+        scalarVariableMapping:
+        - - "v_src_cnt"
+          - "SRC_COUNT"
+        - - "v_tgt_cnt"
+          - "TGT_COUNT"
+      postProcessing:
+        updateOutputMessage:
+        updateScalarVariables:
+  variables:
+    v_tgt_cnt:
+      metadata:
+        type: "TEXT"
+        description: ""
+        scope: "SHARED"
+        visibility: "PUBLIC"
+      defaultValue: "-1"
+    v_src_cnt:
+      metadata:
+        type: "TEXT"
+        description: ""
+        scope: "SHARED"
+        visibility: "PUBLIC"
+      defaultValue: "-1"
+design:
+  components:
+    Start:
+      position:
+        x: 0
+        "y": 0
+      tempMetlId: 1
+    SQL Script (Clone):
+      position:
+        x: 160
+        "y": 0
+      tempMetlId: 2
+    End Success:
+      position:
+        x: 660
+        "y": -60
+      tempMetlId: 6
+    End Failure:
+      position:
+        x: 660
+        "y": 60
+      tempMetlId: 7
+    Assert Scalar Variables (Validate):
+      position:
+        x: 500
+        "y": 0
+      tempMetlId: 5
+    Query Result To Scalar (Count_Rows):
+      position:
+        x: 320
+        "y": 0
+      tempMetlId: 3
